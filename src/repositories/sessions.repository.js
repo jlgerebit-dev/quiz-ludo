@@ -4,12 +4,12 @@ function transaction(callback) {
   return sequelize.transaction(callback);
 }
 
-function findHostById(id) {
-  return Host.findByPk(id);
+function findHostById(id, options) {
+  return Host.findByPk(id, options);
 }
 
-function findQuestionSetById(id) {
-  return QuestionSet.findByPk(id);
+function findQuestionSetById(id, options) {
+  return QuestionSet.findByPk(id, options);
 }
 
 function create(attributes, options) {

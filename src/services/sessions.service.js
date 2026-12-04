@@ -13,21 +13,26 @@ function isSessionCodeCollision(error) {
 }
 
 async function create(attributes) {
-  if (!(await sessionsRepository.findHostById(attributes.host_id))) {
-    throw notFound('HOST_NOT_FOUND', 'Host not found.');
-  }
-  if (!(await sessionsRepository.findQuestionSetById(attributes.question_set_id))) {
-    throw notFound('QUESTION_SET_NOT_FOUND', 'Question set not found.');
-  }
-
   for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt += 1) {
     const code = String(crypto.randomInt(100000, 1000000));
     try {
-      return await sessionsRepository.create({
-        ...attributes,
-        code,
-        status: 'waiting',
-        current_question_index: 0,
+      return await sessionsRepository.transaction(async (transaction) => {
+        if (!(await sessionsRepository.findHostById(attributes.host_id, { transaction }))) {
+          throw notFound('HOST_NOT_FOUND', 'Host not found.');
+        }
+        if (!(await sessionsRepository.findQuestionSetById(attributes.question_set_id, {
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        }))) {
+          throw notFound('QUESTION_SET_NOT_FOUND', 'Question set not found.');
+        }
+
+        return sessionsRepository.create({
+          ...attributes,
+          code,
+          status: 'waiting',
+          current_question_index: 0,
+        }, { transaction });
       });
     } catch (error) {
       if (!isSessionCodeCollision(error)) throw error;

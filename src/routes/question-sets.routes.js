@@ -1,7 +1,12 @@
 const { Router } = require('express');
-const { body, param } = require('express-validator');
+const { body, param, query } = require('express-validator');
 const controller = require('../controllers/question-sets.controller');
 const validate = require('../middlewares/validate');
+const requireUser = require('../middlewares/require-user');
+const requireQuestionSetOwner = require('../middlewares/require-question-set-owner');
+const uploadCover = require('../middlewares/upload-cover');
+const { pageRules, sortRules } = require('../validators/list.validator');
+const { questionRules, questionUpdateRules } = require('../validators/question.validators');
 
 const router = Router();
 const editableFields = ['title', 'description', 'category'];
@@ -58,7 +63,19 @@ function validateFields({ requireAtLeastOne = false } = {}) {
   ];
 }
 
-router.get('/', controller.list);
+router.get(
+  '/',
+  ...pageRules,
+  ...sortRules(['question_set_id', 'title', 'category', 'created_at']),
+  query('q')
+    .optional()
+    .isString().withMessage('q must be text.')
+    .bail()
+    .trim()
+    .isLength({ max: 100 }).withMessage('q must be 100 characters or fewer.'),
+  validate,
+  controller.list
+);
 router.post(
   '/',
   ...validateFields(),
@@ -74,5 +91,47 @@ router.post(
 router.get('/:id', validateId(), validate, controller.get);
 router.patch('/:id', validateId(), ...validateFields({ requireAtLeastOne: true }), validate, controller.update);
 router.delete('/:id', validateId(), validate, controller.remove);
+
+router.get(
+  '/:id/questions',
+  requireUser('HOST'),
+  validateId(),
+  validate,
+  controller.listQuestions
+);
+router.post(
+  '/:id/questions',
+  requireUser('HOST'),
+  validateId(),
+  ...questionRules,
+  validate,
+  controller.createQuestion
+);
+router.patch(
+  '/:id/questions/:questionId',
+  requireUser('HOST'),
+  validateId(),
+  param('questionId').isInt({ min: 1, max: 2147483647 }).withMessage('questionId must be a positive integer.'),
+  ...questionUpdateRules,
+  validate,
+  controller.updateQuestion
+);
+router.delete(
+  '/:id/questions/:questionId',
+  requireUser('HOST'),
+  validateId(),
+  param('questionId').isInt({ min: 1, max: 2147483647 }).withMessage('questionId must be a positive integer.'),
+  validate,
+  controller.deleteQuestion
+);
+router.put(
+  '/:id/cover',
+  requireUser('HOST'),
+  validateId(),
+  validate,
+  requireQuestionSetOwner,
+  uploadCover,
+  controller.updateCover
+);
 
 module.exports = router;
