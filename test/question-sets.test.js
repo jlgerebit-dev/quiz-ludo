@@ -36,7 +36,9 @@ test('question-set CRUD works without authentication and validates requests', as
   try {
     const listed = await request();
     assert.equal(listed.response.status, 200);
-    assert.ok(Array.isArray(listed.body.question_sets));
+    assert.ok(Array.isArray(listed.body.data));
+    assert.equal(listed.body.meta.page, 1);
+    assert.ok(listed.body.meta.total >= listed.body.data.length);
 
     const created = await request('', {
       method: 'POST',

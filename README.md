@@ -60,16 +60,23 @@ service.
 
 ## Question sets
 
-Question-set endpoints are currently unauthenticated. Any caller can create, edit,
-or delete any set, including the seeded shared sets.
+Question-set list, read, and root CRUD endpoints remain public. Authenticated
+`HOST` users who create a set own it; an unauthenticated create makes a shared set.
+Nested question management and cover uploads require the owning host's bearer token.
+The seeded demo host account is linked to the `SU-2024-0002` HOST user.
 
 | Verb | URL, after `/api/v1` | What it does | Success |
 | --- | --- | --- | --- |
-| GET | `/question-sets` | List question sets as `{ "question_sets": [...] }` | 200 |
+| GET | `/question-sets?page=2&limit=10&sort=title&order=asc&q=history` | Search and sort question sets; returns `{ "data": [...], "meta": { "page", "limit", "total", "pages" } }` | 200 |
 | POST | `/question-sets` | Create a set; send `title`, and optionally `description` and `category` | 201 |
 | GET | `/question-sets/{id}` | Read one set as `{ "question_set": {...} }` | 200 |
 | PATCH | `/question-sets/{id}` | Change one or more of `title`, `description`, and `category` | 200 |
 | DELETE | `/question-sets/{id}` | Delete a set | 204 |
+| GET | `/question-sets/{id}/questions` | List the owning host's questions with choices | 200 |
+| POST | `/question-sets/{id}/questions` | Add a question; exactly one choice must be correct | 201 |
+| PATCH | `/question-sets/{id}/questions/{questionId}` | Edit an owned question | 200 |
+| DELETE | `/question-sets/{id}/questions/{questionId}` | Delete an owned question | 204 |
+| PUT | `/question-sets/{id}/cover` | Upload one PNG/JPEG cover in the multipart `cover` field (maximum 1 MB) | 200 |
 
 For example, create a set with:
 
@@ -82,7 +89,22 @@ For example, create a set with:
 ```
 
 An omitted category uses the database default, `General`. A description may be
-`null`. Invalid input returns 400; a missing question-set ID returns 404.
+`null`. Pagination defaults to page 1 with 10 items; the maximum page size is 50.
+Sorting is restricted to `question_set_id`, `title`, `category`, and `created_at`.
+Search (`q`) matches the title, category, or description; an empty search returns
+the normal list. Invalid query or question data returns 400; a missing ID returns
+404.
+
+Nested question operations require the bearer token of the owning `HOST`. Send
+choices as an array of 2 to 4 objects with `text` and boolean `is_correct` fields;
+exactly one `is_correct` must be `true`. `time_limit_sec` is 5 to 60 seconds and
+defaults to 15. Question and set writes are transactional. Once any game session
+references a question set, its set details, questions, and cover are frozen and
+updates return 409.
+
+Uploaded covers receive server-generated filenames and are served from
+`/uploads/covers/`. The API accepts only PNG/JPEG content and does not use a
+client-supplied filename.
 
 ## Sessions and players
 
@@ -106,9 +128,11 @@ authenticated identity. Closing a waiting or playing game changes its status to
 `ended`. Repeating a start or close action is safe. A game code that does not exist
 returns 404; invalid requests return 400; full or invalid-state games return 409.
 
-To try authentication, import
-[`postman/quiz-ludo-auth.postman_collection.json`](./postman/quiz-ludo-auth.postman_collection.json)
-and run the three requests in its **Log in** folder first. To try the session API,
+To try authentication and the question bank, import
+[`postman/quiz-ludo-auth.postman_collection.json`](./postman/quiz-ludo-auth.postman_collection.json).
+Run the three requests in its **Log in** folder first; then run the **Question bank**
+folder. It includes local fixture files for upload success, invalid type, and size
+limit checks. To try the session API,
 import [`docs/postman/quiz-ludo.postman_collection.json`](./docs/postman/quiz-ludo.postman_collection.json)
 and run its **Log in** folder before the game requests.
 

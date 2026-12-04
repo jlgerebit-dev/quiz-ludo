@@ -2,6 +2,7 @@
 const express = require('express');
 const morgan = require('morgan');
 const cors = require('cors');
+const path = require('node:path');
 const env = require('./config/env');
 const routes = require('./routes');
 const notFound = require('./middlewares/not-found');
@@ -17,6 +18,7 @@ app.use(cors({
     callback(null, !origin || allowedOrigins.has(origin));
   },
 }));
+app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 app.use(express.json());                              // 2. turn the JSON body into req.body
 
 // Hub Contract: every endpoint lives under /api/v1
