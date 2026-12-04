@@ -1,0 +1,211 @@
+{
+  "info": {
+    "_postman_id": "6479df12-3e52-4b9e-90e8-76b2c6922515",
+    "name": "Quiz Ludo - Sessions and Players",
+    "description": "Create a game, join and rejoin as a seeded demo player, list players, start, and close the game. Session host actions use host_id in the request body until host ownership is wired to authenticated users.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001/api/v1" },
+    { "key": "hostId", "value": "1" },
+    { "key": "questionSetId", "value": "1" },
+    { "key": "playerSchoolId", "value": "SU-2024-0001" },
+    { "key": "sessionCode", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Create session",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"host_id\": {{hostId}},\n  \"question_set_id\": {{questionSetId}}\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/sessions"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Session is created with a six-digit waiting code', function () {",
+              "  pm.response.to.have.status(201);",
+              "  const session = pm.response.json().session;",
+              "  pm.expect(session.code).to.match(/^[1-9][0-9]{5}$/);",
+              "  pm.expect(session.status).to.eql('waiting');",
+              "  pm.collectionVariables.set('sessionCode', session.code);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read session",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/sessions/{{sessionCode}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Session can be read by code', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().session.code).to.eql(pm.collectionVariables.get('sessionCode'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Join player",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-Demo-User", "value": "{{playerSchoolId}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nickname\": \"Ana\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/sessions/{{sessionCode}}/players"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Player joins with a color and a new-seat status', function () {",
+              "  pm.response.to.have.status(201);",
+              "  const result = pm.response.json();",
+              "  pm.expect(result.rejoined).to.eql(false);",
+              "  pm.expect(result.player.color).to.eql('Red');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rejoin player",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-Demo-User", "value": "{{playerSchoolId}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nickname\": \"Ana\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/sessions/{{sessionCode}}/players"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Existing player rejoins the same seat', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().rejoined).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List players",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/sessions/{{sessionCode}}/players"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Player list includes the joined player', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const players = pm.response.json().players;",
+              "  pm.expect(players).to.have.lengthOf(1);",
+              "  pm.expect(players[0].nickname).to.eql('Ana');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start session",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"start\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/sessions/{{sessionCode}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Session starts and records a timestamp', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const session = pm.response.json().session;",
+              "  pm.expect(session.status).to.eql('playing');",
+              "  pm.expect(session.started_at).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Close session",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action\": \"close\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/sessions/{{sessionCode}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Session closes and records an end timestamp', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const session = pm.response.json().session;",
+              "  pm.expect(session.status).to.eql('ended');",
+              "  pm.expect(session.ended_at).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
