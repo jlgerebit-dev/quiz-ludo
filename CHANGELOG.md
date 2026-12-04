@@ -18,4 +18,6 @@ All notable changes, newest first.
   and ignored coverage output and uploaded files.
 
 ## 1.0.0 (Weeks 10 to 11): foundation
-- [Your change]
+- Set up the Express and Sequelize API with PostgreSQL migrations for the game schema.
+- Added sample seed data and the Library Game Hub results endpoint.
+- Documented the game and initial database setup in the README.
