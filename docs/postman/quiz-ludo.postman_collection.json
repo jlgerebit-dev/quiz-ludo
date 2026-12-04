@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "6479df12-3e52-4b9e-90e8-76b2c6922515",
     "name": "Quiz Ludo - Sessions and Players",
-    "description": "Create a game, join and rejoin as a seeded demo player, list players, start, and close the game. Session host actions use host_id in the request body until host ownership is wired to authenticated users.",
+    "description": "Run the Log in folder first. Create a game, join and rejoin as a seeded demo player with a bearer token, list players, start, and close the game. Session host actions use host_id in the request body until host ownership is wired to authenticated users.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -10,9 +10,45 @@
     { "key": "hostId", "value": "1" },
     { "key": "questionSetId", "value": "1" },
     { "key": "playerSchoolId", "value": "SU-2024-0001" },
+    { "key": "demoPassword", "value": "Aklat-Demo-2026" },
+    { "key": "playerToken", "value": "" },
     { "key": "sessionCode", "value": "" }
   ],
   "item": [
+    {
+      "name": "Log in (run this folder first)",
+      "item": [
+        {
+          "name": "Log in as seeded player",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"school_id\": \"{{playerSchoolId}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Player login returns a bearer token', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result.token_type).to.eql('Bearer');",
+                  "  pm.collectionVariables.set('playerToken', result.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
     {
       "name": "Create session",
       "request": {
@@ -70,7 +106,7 @@
         "method": "POST",
         "header": [
           { "key": "Content-Type", "value": "application/json" },
-          { "key": "X-Demo-User", "value": "{{playerSchoolId}}" }
+          { "key": "Authorization", "value": "Bearer {{playerToken}}" }
         ],
         "body": {
           "mode": "raw",
@@ -102,7 +138,7 @@
         "method": "POST",
         "header": [
           { "key": "Content-Type", "value": "application/json" },
-          { "key": "X-Demo-User", "value": "{{playerSchoolId}}" }
+          { "key": "Authorization", "value": "Bearer {{playerToken}}" }
         ],
         "body": {
           "mode": "raw",

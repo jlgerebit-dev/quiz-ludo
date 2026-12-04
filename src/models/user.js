@@ -5,9 +5,9 @@ module.exports = (sequelize, DataTypes) =>
     'User',
     {
       user_id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-      school_id: { type: DataTypes.STRING(20), allowNull: false, unique: true },
-      full_name: { type: DataTypes.STRING(100), allowNull: false },
-      email: { type: DataTypes.STRING(255), allowNull: false, unique: true },
+      school_id: { type: DataTypes.STRING(32), allowNull: false, unique: true },
+      full_name: { type: DataTypes.STRING(120), allowNull: false },
+      email: { type: DataTypes.STRING(160), allowNull: false, unique: true },
       role: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'PLAYER' },
       password_hash: { type: DataTypes.STRING(60), allowNull: true },
     },

@@ -2,11 +2,16 @@ const assert = require('node:assert/strict');
 const { after, before, test } = require('node:test');
 const app = require('../src/app');
 const { Session, User, sequelize } = require('../src/models');
+const password = require('../src/security/password');
 
 let server;
 let baseUrl;
+let apiBaseUrl;
 let temporaryUser;
 const createdCodes = [];
+const tokens = new Map();
+const DEMO_PASSWORD = 'Aklat-Demo-2026';
+const TEMP_PASSWORD = 'Temporary-Pass-2026';
 
 before(async () => {
   await sequelize.authenticate();
@@ -14,12 +19,14 @@ before(async () => {
     school_id: `TEST-${process.pid}`,
     full_name: 'Temporary Session Test Player',
     email: `session-test-${process.pid}@example.test`,
-    role: 'player',
+    role: 'PLAYER',
+    password_hash: await password.hash(TEMP_PASSWORD),
   });
   await new Promise((resolve) => {
     server = app.listen(0, '127.0.0.1', resolve);
   });
-  baseUrl = `http://127.0.0.1:${server.address().port}/api/v1/sessions`;
+  apiBaseUrl = `http://127.0.0.1:${server.address().port}/api/v1`;
+  baseUrl = `${apiBaseUrl}/sessions`;
 });
 
 after(async () => {
@@ -52,8 +59,21 @@ function jsonBody(value) {
   };
 }
 
-function demoUser(schoolId) {
-  return { 'X-Demo-User': schoolId };
+async function demoUser(schoolId) {
+  if (tokens.has(schoolId)) return { Authorization: `Bearer ${tokens.get(schoolId)}` };
+  const isTemporary = schoolId === temporaryUser.school_id;
+  const response = await fetch(`${apiBaseUrl}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      school_id: schoolId,
+      password: isTemporary ? TEMP_PASSWORD : DEMO_PASSWORD,
+    }),
+  });
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  tokens.set(schoolId, result.token);
+  return { Authorization: `Bearer ${result.token}` };
 }
 
 test('session create, read, transition, join/rejoin, and player listing', async () => {
@@ -94,7 +114,7 @@ test('session create, read, transition, join/rejoin, and player listing', async 
   for (let index = 0; index < names.length; index += 1) {
     const result = await request(`/${session.code}/players`, {
       method: 'POST',
-      headers: { ...jsonBody({ nickname: names[index] }).headers, ...demoUser(schoolIds[index]) },
+      headers: { ...jsonBody({ nickname: names[index] }).headers, ...await demoUser(schoolIds[index]) },
       body: JSON.stringify({ nickname: names[index] }),
     });
     assert.equal(result.response.status, 201);
@@ -104,7 +124,7 @@ test('session create, read, transition, join/rejoin, and player listing', async 
 
   const rejoined = await request(`/${session.code}/players`, {
     method: 'POST',
-    headers: { ...jsonBody({ nickname: 'Ana Again' }).headers, ...demoUser(schoolIds[0]) },
+    headers: { ...jsonBody({ nickname: 'Ana Again' }).headers, ...await demoUser(schoolIds[0]) },
     body: JSON.stringify({ nickname: 'Ana Again' }),
   });
   assert.equal(rejoined.response.status, 200);
@@ -114,7 +134,7 @@ test('session create, read, transition, join/rejoin, and player listing', async 
 
   const full = await request(`/${session.code}/players`, {
     method: 'POST',
-    headers: { ...jsonBody({ nickname: 'Temporary' }).headers, ...demoUser(temporaryUser.school_id) },
+    headers: { ...jsonBody({ nickname: 'Temporary' }).headers, ...await demoUser(temporaryUser.school_id) },
     body: JSON.stringify({ nickname: 'Temporary' }),
   });
   assert.equal(full.response.status, 409);
@@ -134,7 +154,7 @@ test('session create, read, transition, join/rejoin, and player listing', async 
 
   const newPlayerAfterStart = await request(`/${session.code}/players`, {
     method: 'POST',
-    headers: { ...jsonBody({ nickname: 'Late Player' }).headers, ...demoUser(temporaryUser.school_id) },
+    headers: { ...jsonBody({ nickname: 'Late Player' }).headers, ...await demoUser(temporaryUser.school_id) },
     body: JSON.stringify({ nickname: 'Late Player' }),
   });
   assert.equal(newPlayerAfterStart.response.status, 409);
@@ -157,7 +177,7 @@ test('session create, read, transition, join/rejoin, and player listing', async 
 
   const rejoinEnded = await request(`/${session.code}/players`, {
     method: 'POST',
-    headers: { ...jsonBody({ nickname: 'Ana' }).headers, ...demoUser(schoolIds[0]) },
+    headers: { ...jsonBody({ nickname: 'Ana' }).headers, ...await demoUser(schoolIds[0]) },
     body: JSON.stringify({ nickname: 'Ana' }),
   });
   assert.equal(rejoinEnded.response.status, 409);

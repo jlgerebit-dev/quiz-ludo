@@ -8,8 +8,9 @@ module.exports = async () => {
   const run = (command) => execSync(command, { stdio: 'pipe', env: { ...process.env, NODE_ENV: 'test' } });
   try {
     run('npx sequelize-cli db:create');
-  } catch {
-    // The test database exists already. That is fine.
+  } catch (error) {
+    const output = `${error.stdout || ''}${error.stderr || ''}`;
+    if (!/already exists/i.test(output)) throw error;
   }
   run('node scripts/db-wipe.js');
   run('npx sequelize-cli db:migrate');

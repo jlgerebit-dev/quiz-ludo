@@ -18,6 +18,6 @@ const settings = {
 
 module.exports = {
   development: settings,
-  test: settings,
+  test: { ...settings, database: `${env.db.name}_test` },
   production: settings,
 };
