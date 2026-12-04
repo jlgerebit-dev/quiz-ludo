@@ -52,7 +52,7 @@ One entry per milestone, written the week you did it. Newest at the bottom.
   after a game references them. Added owner-only PNG/JPEG cover uploads with
   generated filenames, content-signature checks, and a 1 MB limit. Added an
   automated Question bank Postman folder and API tests.
-- Evidence: [M2 pull request](https://github.com/jlgerebit-dev/quiz-ludo/pulls) ·
+- Evidence: [M2 pull request](https://github.com/jlgerebit-dev/quiz-ludo/pull/5) ·
   [M2 commits](https://github.com/jlgerebit-dev/quiz-ludo/commits/feature/question-bank)
 - Problem I hit: Host records and authenticated user accounts were separate tables,
   so a role check alone could not prove who owned a question set.
