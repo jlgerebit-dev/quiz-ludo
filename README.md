@@ -58,6 +58,33 @@ For example, create a set with:
 An omitted category uses the database default, `General`. A description may be
 `null`. Invalid input returns 400; a missing question-set ID returns 404.
 
+## Sessions and players
+
+Session routes currently use the existing `X-Demo-User` header only to identify
+players when they join or rejoin. Create/start/close operations do not yet verify
+host ownership: session creation takes a `host_id` from the request body. This is
+an interim classroom API contract, not production authentication.
+
+| Verb | URL, after `/api/v1` | What it does | Success |
+| --- | --- | --- | --- |
+| POST | `/sessions` | Create a waiting game with `host_id` and `question_set_id`; returns a unique six-digit `code` | 201 |
+| GET | `/sessions/{code}` | Read game status and current game fields | 200 |
+| PATCH | `/sessions/{code}` | Start with `{"action":"start"}` or close with `{"action":"close"}` | 200 |
+| POST | `/sessions/{code}/players` | Join with `{"nickname":"..."}` and `X-Demo-User: <school_id>`; a repeat join by the same user rejoins their seat | 201 / 200 |
+| GET | `/sessions/{code}/players` | List player seats and scores | 200 |
+
+A new game starts in `waiting`. At least one player must join before it can start.
+The first four players are assigned Red, Green, Yellow, and Blue. New players cannot
+join after the game starts, but an existing player may rejoin using the same
+`X-Demo-User` identity. Closing a waiting or playing game changes its status to
+`ended`. Repeating a start or close action is safe. A game code that does not exist
+returns 404; invalid requests return 400; full or invalid-state games return 409.
+
+To try the complete API flow in Postman, import
+[`docs/postman/quiz-ludo.postman_collection.json`](./docs/postman/quiz-ludo.postman_collection.json),
+set `baseUrl` to your running API, and run the collection. It uses the seeded host,
+question set, and player identities.
+
 `db:check` reports row counts for every table and exits unsuccessfully if any table is
 empty. Set `EXPECTED` to a non-empty value in `.env` to allow empty tables during
 development.
