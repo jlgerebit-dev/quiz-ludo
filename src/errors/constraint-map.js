@@ -10,4 +10,35 @@
 //   },
 //
 // A constraint that is not listed here still answers 409, with the code CONFLICT.
-module.exports = {};
+module.exports = {
+  users_school_id_key: {
+    status: 409,
+    code: 'SCHOOL_ID_TAKEN',
+    message: 'That school ID is already registered.',
+  },
+  users_email_key: {
+    status: 409,
+    code: 'EMAIL_TAKEN',
+    message: 'That email is already registered.',
+  },
+  users_school_id_unique: {
+    status: 409,
+    code: 'SCHOOL_ID_TAKEN',
+    message: 'That school ID is already registered.',
+  },
+  uq_users_school_id: {
+    status: 409,
+    code: 'SCHOOL_ID_TAKEN',
+    message: 'That school ID is already registered.',
+  },
+  users_email_unique: {
+    status: 409,
+    code: 'EMAIL_TAKEN',
+    message: 'That email is already registered.',
+  },
+  uq_users_email: {
+    status: 409,
+    code: 'EMAIL_TAKEN',
+    message: 'That email is already registered.',
+  },
+};
