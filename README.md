@@ -32,6 +32,32 @@ The API is mounted under `/api/v1`:
 - `GET http://localhost:3001/api/v1/health`
 - `GET http://localhost:3001/api/v1/game-info`
 
+## Question sets
+
+Question-set endpoints are currently unauthenticated. Any caller can create, edit,
+or delete any set, including the seeded shared sets.
+
+| Verb | URL, after `/api/v1` | What it does | Success |
+| --- | --- | --- | --- |
+| GET | `/question-sets` | List question sets as `{ "question_sets": [...] }` | 200 |
+| POST | `/question-sets` | Create a set; send `title`, and optionally `description` and `category` | 201 |
+| GET | `/question-sets/{id}` | Read one set as `{ "question_set": {...} }` | 200 |
+| PATCH | `/question-sets/{id}` | Change one or more of `title`, `description`, and `category` | 200 |
+| DELETE | `/question-sets/{id}` | Delete a set | 204 |
+
+For example, create a set with:
+
+```json
+{
+  "title": "Philippine History",
+  "description": "Questions about Philippine history.",
+  "category": "History"
+}
+```
+
+An omitted category uses the database default, `General`. A description may be
+`null`. Invalid input returns 400; a missing question-set ID returns 404.
+
 `db:check` reports row counts for every table and exits unsuccessfully if any table is
 empty. Set `EXPECTED` to a non-empty value in `.env` to allow empty tables during
 development.
