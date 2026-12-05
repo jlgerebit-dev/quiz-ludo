@@ -1,234 +1,258 @@
-# Quiz Ludo Backend
+# Quiz Ludo API
 
-Express 5 and Sequelize 6 backend scaffold for Quiz Ludo, a multiplayer quiz and
-dice board game for classrooms and libraries.
-Full name: John Lloye
-CS313 Software Engineering 1 - Group 10 - Section 3-1
+Live API: https://quiz-ludo-jlgerebit.onrender.com/api/v1
+[![check](https://github.com/jlgerebit-dev/quiz-ludo/actions/workflows/check.yml/badge.svg)](https://github.com/jlgerebit-dev/quiz-ludo/actions/workflows/check.yml)
 
-## Requirements
+Backend API for Quiz Ludo, a classroom and library quiz-and-dice race for the SorSU Bulan Campus library.
+CS 313 Software Engineering 1, A.Y. 2026-2027. Version 1.3.0.
 
-- Node.js 22+
-- PostgreSQL 16+
+- Developer: John Llyod Gerebit (jlgerebit-dev), BSCS 3-1
+- Group and game concept: Group 10, Quiz Ludo
+
+This is my own build of my group's game concept. Every commit in this repository was made by me, with Git, on my own computer or in my own Codespace.
+
+## Documentation
+
+- [Technical specification](docs/technical-spec.md)
+- [Data dictionary](docs/data-dictionary.md)
+- [API reference](docs/api-reference.md)
+- [User guide](docs/user-guide.md)
+- [SE2 handoff](docs/se2-handoff.md)
+- [Development journey](docs/development-journey.md)
+- [Changelog](CHANGELOG.md)
+- The six diagrams (use case, class, sequence, activity, ERD, architecture) are in `docs/diagrams/`.
+
+## Tech stack
+
+| Layer | Tool |
+|---|---|
+| Runtime | Node.js 22 LTS or newer |
+| Web framework | Express 5 |
+| Database | PostgreSQL 16 or newer |
+| ORM and migrations | Sequelize 6 with sequelize-cli |
+| Security | bcryptjs, jsonwebtoken, helmet, cors |
+| Tests | Jest and supertest |
+| Documentation | OpenAPI 3 with Swagger UI |
 
 ## Setup
 
-```powershell
+```
+git clone https://github.com/jlgerebit-dev/quiz-ludo.git
+cd quiz-ludo
 npm install
-Copy-Item .env.example .env
 ```
 
-Set `DB_PASSWORD` in `.env`, then create and populate the database:
+Copy `.env.example` to `.env`, then put your own PostgreSQL password in `DB_PASSWORD` and your own random value in `JWT_SECRET`.
 
-```powershell
-npm run db:create
+```
+npm run db:create     (first time only)
 npm run db:migrate
 npm run db:seed
 npm run db:check
 npm run dev
 ```
 
-The API is mounted under `/api/v1`:
+## Environment variables
 
-- `GET http://localhost:3001/api/v1/health`
-- `GET http://localhost:3001/api/v1/game-info`
+| Key | Example | Purpose |
+|---|---|---|
+| NODE_ENV | development | Which config block to use |
+| PORT | 3001 | Port the API listens on (the library assigns the final port at deployment) |
+| DB_HOST | 127.0.0.1 | PostgreSQL host |
+| DB_PORT | 5432 | PostgreSQL port |
+| DB_NAME | quiz_ludo | Database name: your game slug, with underscores |
+| DB_USER | postgres | Database user |
+| DB_PASSWORD | (your own) | Database password. Never commit this. |
+| HUB_API_KEY | dev-hub-key | Key the Library Game Hub sends to read results. The library gives the real one at deployment. |
+| JWT_SECRET | (64 random hex characters) | Signs login tokens. Never commit it. |
+| JWT_EXPIRES_IN | 1h | How long a login token lasts |
+| CORS_ORIGINS | http://localhost:5173 | Browser origins allowed to read answers, separated by commas |
+| DATABASE_URL | (set by Render) | Server database connection. When set, the five DB_ keys are not needed. |
+| DB_SSL | true | Use an encrypted database connection when the server requires it |
+| ADMIN_SCHOOL_ID | ADM-0001 | School ID of the first admin on a server (used once by `create-admin`) |
+| ADMIN_PASSWORD | (12 or more characters) | Password of the first admin on a server. Never commit it. |
 
-## API reference
+## Endpoints (Hub Contract v1.3)
 
-- `http://localhost:3001/api/v1/docs/` opens Swagger UI to read and try the API.
-- `http://localhost:3001/api/v1/openapi.json` serves the OpenAPI 3 specification.
+Base URL: `http://localhost:3001/api/v1`
 
-In Swagger UI, log in through `/auth/login` and use the returned JWT with
-**Authorize** to try protected operations. Library Game Hub operations use the
-configured `HUB_API_KEY` instead.
+| Method | Path | Purpose | Success |
+|---|---|---|---|
+| GET | /health | Is the API up and can it reach the database? | 200 (503 when the database is down) |
+| GET | /game-info | Slug, name, group, developer, description, player limits, version | 200 |
+| GET | /results | Finished games, every human player, and the top 3. Needs the `X-Hub-Key` header. Optional `?since=` | 200 (401 without the key) |
 
-- Live API: https://quiz-ludo-jlgerebit.onrender.com/api/v1
-- Live Swagger UI: https://quiz-ludo-jlgerebit.onrender.com/api/v1/docs/
+To test `/results` locally (for example in Postman), add the request header `X-Hub-Key: dev-hub-key`. A plain browser visit cannot send it, so it always gets 401.
 
-## Tests
+## API documentation
 
-Run the unit and HTTP test suites with:
+When the API is running locally, Swagger UI is available at `http://localhost:3001/api/v1/docs/` and the raw OpenAPI document is available at `http://localhost:3001/api/v1/openapi.json`.
 
-```powershell
+Live Swagger UI: https://quiz-ludo-jlgerebit.onrender.com/api/v1/docs/
+
+In Swagger UI, call `POST /auth/login`, copy the returned bearer token, click **Authorize**, and enter the token for protected endpoints. For Hub Contract results, use the `X-Hub-Key` header; locally the key is `dev-hub-key`.
+
+The printed version of this reference is in [docs/api-reference.md](docs/api-reference.md).
+
+## Authentication
+
+Register and log in through `/auth/register` and `/auth/login`. Send the returned token as `Authorization: Bearer <token>` on protected requests. A new account is always a PLAYER; an ADMIN can promote it to HOST or ADMIN. Nested question-bank routes require a HOST owner. Joining a session, answering, rolling, and heartbeats require a bearer token. Session create/start/close still accept no host ownership check (interim classroom contract).
+
+| Method | Path | Purpose | Success |
+|---|---|---|---|
+| POST | /auth/register | Register with `school_id`, `full_name`, `email`, and `password` | 201 |
+| POST | /auth/login | Exchange a school ID and password for a bearer token | 200 |
+| GET | /auth/me | Read the authenticated account | 200 |
+| GET | /users | List accounts; administrator only | 200 |
+| PATCH | /users/{id}/role | Set a user's role to `PLAYER`, `HOST`, or `ADMIN`; administrator only | 200 |
+
+## Module 1 endpoints (question sets)
+
+Question-set list, read, and root CRUD remain public. An authenticated HOST who creates a set owns it; an unauthenticated create makes a shared set.
+
+| Method | Path | Purpose | Success |
+|---|---|---|---|
+| GET | /question-sets | List sets (`page`, `limit`, `q`, `sort`, `order`) | 200 `{ data, meta }` |
+| POST | /question-sets | Create a set (`title`, optional `description`, `category`) | 201 |
+| GET | /question-sets/{id} | Read one set as `{ "question_set": {...} }` | 200 |
+| PATCH | /question-sets/{id} | Change `title`, `description`, and/or `category` | 200 |
+| DELETE | /question-sets/{id} | Delete a set | 204 |
+
+Rules worth knowing:
+
+- Pagination defaults to page 1 with 10 items (maximum 50). Sort is limited to `question_set_id`, `title`, `category`, and `created_at`.
+- Search (`q`) matches title, category, or description.
+- Once any session references a set, its details, questions, and cover are frozen (`409`).
+
+## Question bank endpoints (Milestone M2)
+
+| Method | Path | Purpose | Success |
+|---|---|---|---|
+| GET / POST | /question-sets/{id}/questions | List or add questions and choices (HOST owner) | 200 / 201 |
+| PATCH / DELETE | /question-sets/{id}/questions/{questionId} | Edit or remove a question (HOST owner) | 200 / 204 |
+| PUT | /question-sets/{id}/cover | Upload or replace a PNG/JPEG cover (HOST owner, ≤ 1 MB) | 200 |
+
+Questions have 2 to 4 choices and exactly one correct answer. `time_limit_sec` is 5 to 60 (default 15). Covers are renamed by the server and served from `/uploads/covers/`.
+
+## Module 2 endpoints (sessions and players)
+
+| Method | Path | Purpose | Success |
+|---|---|---|---|
+| POST | /sessions | Create a waiting room (`host_id`, `question_set_id`); server makes a six-digit `code` | 201 |
+| GET | /sessions/{code} | Read game status and current game fields | 200 |
+| PATCH | /sessions/{code} | Start with `{"action":"start"}`, close with `{"action":"close"}`, or advance with `{"current_position":...}` | 200 |
+| POST | /sessions/{code}/players | Join with `{"nickname":"..."}` and a bearer token; same account rejoins its seat | 201 / 200 |
+| GET | /sessions/{code}/players | List seats and scores | 200 |
+| POST | /sessions/{code}/players/heartbeat | Mark an authenticated human player's activity | 200 |
+| DELETE | /sessions/{code}/players/me | Leave a running match; a bot takes over the seat | 200 |
+
+Request bodies:
+
+- **POST /sessions:** `{ "host_id": 1, "question_set_id": 1 }` — server picks the join `code` and starts as `waiting`.
+- **PATCH /sessions/{code}:** `{ "action": "start" }` or `{ "action": "close" }`.
+- **POST /sessions/{code}/players:** `{ "nickname": "Ana" }` — nickname 2 to 20 characters, unique in the room.
+
+Rules worth knowing:
+
+- Capacity is 1 to 4 seats (Red, Green, Yellow, Blue). Starting fills empty seats with bots.
+- Create/start/close do not yet verify host JWT ownership; create trusts `host_id` from the body.
+- Closing sets status to `ended` so the match can appear in `/results`.
+
+## Milestone M3 gameplay
+
+| Method | Path | Who may call it | Purpose |
+|---|---|---|---|
+| GET | /sessions/{code}/question | Public | Read the current question and choice IDs without the answer key |
+| POST | /sessions/{code}/answers | Seated bearer | Submit `question_id` and zero-based `choice_id` |
+| POST | /sessions/{code}/roll | Round winner | Roll and move `auto`, `token_1`, or `token_2` |
+| GET | /sessions/{code}/leaderboard?limit=10 | Public | Race ranking, progress, score, and tokens home |
+
+The server owns timers, correctness, scores, and the die. Wrong and late answers score zero; the first correct answer in time earns 100 points and may roll. A winner who does not roll within 12 seconds (or a bot winner) is moved automatically. Tokens progress from base (0) through a 27-square ring to home (28). Captures on non-safe squares send an opponent to base (+50); reaching home awards 200. Both tokens home wins immediately. After the last question, the set cycles; `question_round` keeps answers unique.
+
+Bots answer after 2.5–11.5 seconds with a 60% chance of being correct. A human inactive for 20 seconds, or who leaves, is taken over by a bot.
+
+Import [`postman/quiz-ludo-auth.postman_collection.json`](./postman/quiz-ludo-auth.postman_collection.json). Run **Log in**, then **Question bank** and **Play a whole game**. The collection has 81 requests and 96 assertions on a fresh database; set the `hubKey` environment variable for `/results`.
+
+## What "completed" means in my game
+
+A player has completed the game when they are still a human seat at match end and have submitted at least one answer. A seat taken over by a bot is not counted as a human result. Rank on the Hub podium follows score order among completed humans. The match winner is the first player to bring both tokens home; a host close or a match with no humans left ends without a winner.
+
+## Tables
+
+1. `users`
+2. `hosts`
+3. `question_sets`
+4. `questions`
+5. `sessions`
+6. `session_players`
+7. `answers`
+
+## Demo accounts
+
+Every seeded demo account uses the password `Aklat-Demo-2026`. These accounts exist only in the local and test databases. The live server is not seeded.
+
+| School ID | Role | Useful for |
+|---|---|---|
+| `SU-2024-0001` | PLAYER | Join rooms, answer, roll |
+| `SU-2024-0002` | HOST | Question bank (linked to the demo host profile) |
+| `SU-2099-0005` | ADMIN | List users and change roles |
+
+## Demo data
+
+`npm run db:reset` runs the migrations and all seeders:
+
+- Users Ana, Ben, Carla, and Dan; Ben is promoted to HOST and linked to the demo host.
+- Question sets "Sample Mixed Bag" (shared) and "Philippine History" (owned by the demo host).
+- Finished session `482913` with winner nickname Ana Dela Cruz, so `/results` has a sample match.
+
+## How to run the tests
+
+The test database is `<DB_NAME>_test`. Jest global setup rebuilds it from migrations before every run, so your own development data is never used.
+
+```bash
 npm test
 npm run test:coverage
 ```
 
-Jest creates and rebuilds the isolated `<DB_NAME>_test` database before each run;
-the development database is not used. The coverage command reports line coverage
-in the terminal and writes an HTML report to `coverage/lcov-report/index.html`.
+Unit tests live in `tests/unit`, HTTP tests live in `tests/api`, and shared setup lives in `tests/setup`.
 
-## Render deployment
+Current results: 79 Jest tests passing with 87.04% line coverage (Week 14 report). The Postman collection has 81 requests and 96 assertions, all passing on a fresh database.
 
-Create a Blueprint from `render.yaml` and configure the prompted
-`HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID`, and `ADMIN_PASSWORD` values in
-Render's dashboard. Keep those values out of the repository. `CORS_ORIGINS` is a
-comma-separated allowlist of browser origins; do not use `*` for authenticated
-browser clients.
+## How to reproduce the test report
 
-The Render start command runs migrations, creates the initial administrator
-idempotently, and starts the API. It does not run seeders, so local demo accounts
-and passwords are never installed on the server. Render supplies `DATABASE_URL`;
-when it is set outside tests, the individual `DB_HOST`, `DB_PORT`, `DB_NAME`,
-`DB_USER`, and `DB_PASSWORD` settings are not required. Set `DB_SSL=true` only
-when the database provider requires a TLS connection. Tests always use the local
-database settings and the isolated `<DB_NAME>_test` database.
-
-## Accounts and authentication
-
-Passwords are stored as bcrypt hashes. Registering always creates a `PLAYER`;
-only an administrator can change a user's role. Send login tokens as
-`Authorization: Bearer <token>`.
-
-| Verb | URL, after `/api/v1` | What it does | Success |
-| --- | --- | --- | --- |
-| POST | `/auth/register` | Register with `school_id`, `full_name`, `email`, and `password` | 201 |
-| POST | `/auth/login` | Exchange a school ID and password for a bearer token | 200 |
-| GET | `/auth/me` | Read the authenticated account | 200 |
-| GET | `/users` | List accounts; administrator only | 200 |
-| PATCH | `/users/{id}/role` | Set a user's role to `PLAYER`, `HOST`, or `ADMIN`; administrator only | 200 |
-
-Development and test seed accounts use the password `Aklat-Demo-2026`:
-
-| Role | School ID |
-| --- | --- |
-| Player | `SU-2024-0001` |
-| Host | `SU-2024-0002` |
-| Administrator | `SU-2099-0005` |
-
-Demo credentials are for local/test use only. The demo-role seeder does not create
-or promote accounts in production. Never use these credentials for a deployed
-service.
-
-## Question sets
-
-Question-set list, read, and root CRUD endpoints remain public. Authenticated
-`HOST` users who create a set own it; an unauthenticated create makes a shared set.
-Nested question management and cover uploads require the owning host's bearer token.
-The seeded demo host account is linked to the `SU-2024-0002` HOST user.
-
-| Verb | URL, after `/api/v1` | What it does | Success |
-| --- | --- | --- | --- |
-| GET | `/question-sets?page=2&limit=10&sort=title&order=asc&q=history` | Search and sort question sets; returns `{ "data": [...], "meta": { "page", "limit", "total", "pages" } }` | 200 |
-| POST | `/question-sets` | Create a set; send `title`, and optionally `description` and `category` | 201 |
-| GET | `/question-sets/{id}` | Read one set as `{ "question_set": {...} }` | 200 |
-| PATCH | `/question-sets/{id}` | Change one or more of `title`, `description`, and `category` | 200 |
-| DELETE | `/question-sets/{id}` | Delete a set | 204 |
-| GET | `/question-sets/{id}/questions` | List the owning host's questions with choices | 200 |
-| POST | `/question-sets/{id}/questions` | Add a question; exactly one choice must be correct | 201 |
-| PATCH | `/question-sets/{id}/questions/{questionId}` | Edit an owned question | 200 |
-| DELETE | `/question-sets/{id}/questions/{questionId}` | Delete an owned question | 204 |
-| PUT | `/question-sets/{id}/cover` | Upload one PNG/JPEG cover in the multipart `cover` field (maximum 1 MB) | 200 |
-
-For example, create a set with:
-
-```json
-{
-  "title": "Philippine History",
-  "description": "Questions about Philippine history.",
-  "category": "History"
-}
+```bash
+npm run db:reset
+npx newman run postman/quiz-ludo-auth.postman_collection.json
+npm run test:coverage
 ```
 
-An omitted category uses the database default, `General`. A description may be
-`null`. Pagination defaults to page 1 with 10 items; the maximum page size is 50.
-Sorting is restricted to `question_set_id`, `title`, `category`, and `created_at`.
-Search (`q`) matches the title, category, or description; an empty search returns
-the normal list. Invalid query or question data returns 400; a missing ID returns
-404.
+Start the API before the Newman run. The coverage HTML report is written under `coverage/`.
 
-Nested question operations require the bearer token of the owning `HOST`. Send
-choices as an array of 2 to 4 objects with `text` and boolean `is_correct` fields;
-exactly one `is_correct` must be `true`. `time_limit_sec` is 5 to 60 seconds and
-defaults to 15. Question and set writes are transactional. Once any game session
-references a question set, its set details, questions, and cover are frozen and
-updates return 409.
+## Running on a server
 
-Uploaded covers receive server-generated filenames and are served from
-`/uploads/covers/`. The API accepts only PNG/JPEG content and does not use a
-client-supplied filename.
+Set `DATABASE_URL` for the server's PostgreSQL connection. `DB_SSL` enables encrypted PostgreSQL connections when required. Set `ADMIN_SCHOOL_ID` and `ADMIN_PASSWORD` once when starting a server; `npm run start:render` runs migrations, creates the first admin, and starts the API.
 
-## Sessions and players
+## Deploying to Render
 
-Joining or rejoining a session requires a bearer token; the authenticated account
-identifies the player. Create/start/close operations do not yet verify host
-ownership: session creation takes a `host_id` from the request body. This is an
-interim classroom API contract, not production authorization.
+In the Render dashboard, choose **New -> Blueprint**, select this repository, and let Render use `render.yaml`. Type these four values into Render by hand: `HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID`, and `ADMIN_PASSWORD`.
 
-| Verb | URL, after `/api/v1` | What it does | Success |
-| --- | --- | --- | --- |
-| POST | `/sessions` | Create a waiting game with `host_id` and `question_set_id`; returns a unique six-digit `code` | 201 |
-| GET | `/sessions/{code}` | Read game status and current game fields | 200 |
-| PATCH | `/sessions/{code}` | Start with `{"action":"start"}`, close with `{"action":"close"}`, or advance using the next `{"current_position":2}` | 200 |
-| POST | `/sessions/{code}/players` | Join with `{"nickname":"..."}` and a bearer token; a repeat join by the same user rejoins their seat | 201 / 200 |
-| GET | `/sessions/{code}/players` | List player seats and scores | 200 |
-| POST | `/sessions/{code}/players/heartbeat` | Mark an authenticated human player's activity | 200 |
-| DELETE | `/sessions/{code}/players/me` | Leave a running match; a bot takes over the seat | 200 |
-| GET | `/sessions/{code}/question` | Read the current question and choice IDs without the answer key | 200 |
-| POST | `/sessions/{code}/answers` | Submit only `question_id` and `choice_id` with a bearer token | 201 |
-| POST | `/sessions/{code}/roll` | The round winner rolls and moves `auto`, `token_1`, or `token_2` | 200 |
-| GET | `/sessions/{code}/leaderboard?limit=10` | Read the race ranking, progress, score, and tokens home | 200 |
+The `start:render` command runs database migrations, creates the first admin, and starts the API. It does not run seeders, so the live database starts empty apart from the admin account.
 
-A game starts in `waiting`. At least one player must join before it can start; up to
-four seats are assigned Red, Green, Yellow, and Blue. Starting fills empty seats with
-bots and starts at question one. New players cannot join after the game starts; an
-existing player may rejoin using the same authenticated identity unless a bot has
-taken over that seat. Nicknames are unique within a room and 2 to 20 characters long.
-Closing a waiting or playing game changes its status to `ended`. Repeating a start or
-close action is safe. A game code that does not exist returns 404; invalid requests
-return 400; full or invalid-state games return 409.
+The free plan's web service sleeps after 15 minutes without activity and takes about a minute to wake. Its database expires 30 days after creation, and there is no persistent disk, so uploaded covers disappear when the service restarts.
 
-Question choices use zero-based `choice_id` values. A player submits only
-`question_id` and `choice_id`; the server records the question start time and elapsed
-response time. Client-supplied scores, correctness, and timing are rejected. The
-server never returns correctness in the current-question response. Each player can
-answer once per question round. Wrong and late answers score zero; the first correct
-answer earns 100 points and becomes the only player allowed to roll. Later correct
-answers earn no points. If nobody answers correctly before time expires, the server
-starts the next question. After the last question, the set cycles back to its first
-question, with a new round identity so a player can answer it again.
+Check that the API is up at `/api/v1/health`; a healthy response shows `"database": "up"`.
 
-The server generates a die result from 1 to 6. A winner who does not roll within 12
-seconds, or a bot winner, is moved automatically using their furthest-progress token.
-Tokens progress from base (0) through the 27-square ring and home (28). Landing on an
-opponent on a non-safe square sends that token to base and awards 50 points; reaching
-home awards 200 points. The Red, Green, Yellow, and Blue starts are safe. The first
-player with both tokens home wins immediately. A host close or a match with no human
-players ends without a winner.
+To start using an empty live database, log in as the admin, register accounts, and promote the host account.
 
-Bots answer after a random delay of 2.5 to 11.5 seconds and have a 60% chance of
-choosing correctly. A human seat inactive for 20 seconds is taken over by a bot; a
-leaving human's seat is also taken over. The host can read `last_event` from the
-session response for the latest game event. Player clients send a heartbeat while
-they remain active in a match.
+## Database scripts
 
-For `/results`, a player is completed if they are human when the match ends and
-submitted at least one answer. A seat taken over by a bot is excluded from human
-results. The leaderboard ranks by tokens home, then score; it also reports progress
-as a percentage. Players tied on both ranking fields share a competition rank
-(1, 2, 2, 4).
-
-To try the API, import
-[`postman/quiz-ludo-auth.postman_collection.json`](./postman/quiz-ludo-auth.postman_collection.json).
-Run the three requests in its **Log in** folder first, then run **Question bank** and
-**Play a whole game** in order. The collection covers account and question-bank
-validation, file upload fixtures, two player seats, question rounds, scoring, rolling,
-the leaderboard, and a completed game found through `/results?since=`. The full
-collection contains 81 saved requests and reads the Hub key from the `hubKey`
-environment variable.
-
-`db:check` reports row counts for every table and exits unsuccessfully if any table is
-empty. Set `EXPECTED` to a non-empty value in `.env` to allow empty tables during
-development.
-
-## Tables
-
-The migrations live in `db/migrations` and the seed data in `db/seeders`. One migration
-per table, in the order of the ERD in `docs/`.
-
-## The game
-
-Quiz Ludo is a classroom and library game for 1 to 4 players. A teacher or librarian
-is the host: the host writes the questions, opens a room and projects the host screen
-for the class. Players join on their own phones or laptops with a six digit code and a
-nickname. A question appears, everybody answers once, the first correct answer wins the
-round and rolls the dice, and the first player to bring both tokens home wins the match.
+| Command | What it does |
+|---|---|
+| npm run db:migrate | Runs migrations that have not run yet |
+| npm run db:migrate:status | Lists every migration as up or down |
+| npm run db:seed | Loads the seed data |
+| npm run db:check | Counts the rows in every table |
+| npm run db:reset | Empties the database, rebuilds every table and reloads the seed data |
+| npm run docs:dictionary | Rewrites `docs/data-dictionary.md` from the real database and keeps your descriptions |
+| npm run docs:api | Rewrites `docs/api-reference.md` from `src/docs/openapi.yaml` |
+| npm run check | Runs the same automatic check that GitHub runs after every push |

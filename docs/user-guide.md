@@ -1,8 +1,12 @@
 # User guide: Quiz Ludo API
 
-The SE1 deliverable is the backend API; a player/host web interface is not included.
-For local development, use `http://localhost:3001/api/v1`. Try the documented
-requests with the Postman collection; Swagger UI is planned for a later milestone.
+Quiz Ludo is a classroom and library quiz-and-dice race for 1 to 4 players. A host
+opens a room; players answer first to roll and race both tokens home. The SE1
+deliverable is the backend API; a player/host web interface is left for SE2.
+
+For local development, use `http://localhost:3001/api/v1`. Open Swagger UI at
+`/api/v1/docs/`, or import the Postman collection under `docs/postman/`. Live API:
+`https://quiz-ludo-jlgerebit.onrender.com/api/v1`.
 
 ## Players
 
@@ -69,4 +73,5 @@ Errors use `{ "error": { "code": "...", "message": "..." } }`. Common responses:
 - `409 ROLL_PENDING`: the round winner must roll before the next question.
 
 Import [`../postman/quiz-ludo-auth.postman_collection.json`](../postman/quiz-ludo-auth.postman_collection.json)
-and run its login requests first to try the question-bank and whole-game flows.
+(or [`postman/quiz-ludo.postman_collection.json`](postman/quiz-ludo.postman_collection.json))
+and run login requests first to try the question-bank and whole-game flows.
