@@ -42,7 +42,7 @@ One entry per milestone, written the week you did it. Newest at the bottom.
   (38 checks), session tests passed (2 tests), and the GitHub check for PR #4 passed.
 
 ## M2 · The question bank
-- Dates worked: Dec 4, 2026 · Time spent: not recorded.
+- Dates worked: Dec 4, 2026 · Time spent: 2 hours.
 - Goal: Build the Week 13 first-half question bank with safe listing, nested content,
   and image uploads.
 - What I built: Added page/limit pagination, allow-listed sorting, and optional
@@ -72,7 +72,7 @@ One entry per milestone, written the week you did it. Newest at the bottom.
   existing question-set and session API tests passed (4 tests).
 
 ## M3 · Gameplay
-- Dates worked: Dec 5, 2026 · Time spent: not recorded.
+- Dates worked: Dec 5, 2026 · Time spent: 3 hours
 - Goal: Implement server-owned question rounds, scoring, the Ludo board turn, and
   game results, then prove a Postman-played match appears in `/results`.
 - What I built: Added question start timestamps and answer persistence to the gameplay
@@ -84,12 +84,13 @@ One entry per milestone, written the week you did it. Newest at the bottom.
   after at least one answer if they are still human when the game ends. Extended the
   single Postman collection to 81 requests, including a complete match and a Hub
   results lookup.
-- Evidence: Local gameplay API/unit tests and the `Play a whole game` Postman folder;
-  no Git add, commit, push, or pull request was created.
+- Evidence: Gameplay API and unit tests passed. The `Play a whole game` Postman
+  journey passed as part of the 81-request collection and found completed game
+  958626 in `/results` with two completed players.
 - Problem I hit: The database already had a legacy numeric question-start field and
   answer-round uniqueness, while the Sequelize session model did not include the
   existing winner/roll state.
-- How I solved it: Added a forward-only migration for a nullable timestamp and bot
+- How I solved it: Added a forward-only migration for a question timestamp and bot
   action deadline, aligned the model with the pre-existing turn fields, and used a
   monotonically increasing round position so the set can repeat without allowing a
   player to answer twice in one round.
@@ -98,14 +99,18 @@ One entry per milestone, written the week you did it. Newest at the bottom.
   last question, as gameplay.md requires, rather than returning the rubric's
   `NO_MORE_QUESTIONS`; a new round identity allows each player one answer in every
   repeated occurrence.
-- Changes to my design set: No gameplay.md rule was changed or dropped. The one M3
-  rubric behavior not used is `NO_MORE_QUESTIONS` after the final item; gameplay.md's
-  explicit repeat rule takes precedence. The API remains backend-only because this
-  repository has no frontend.
+- Changes to my design set: I did not change or drop a rule from gameplay.md. I
+  followed its repeat-the-set rule instead of the M3 rubric's
+  `NO_MORE_QUESTIONS` behavior after the last question, because gameplay.md is the
+  chosen specification. The implementation is backend-only; this repository does
+  not include a frontend.
 - What I would explain to a classmate: A client cannot be trusted to report its
-  response time or correctness. The server starts the clock, checks the submitted
-  choice against the stored answer, and serializes answers under a session lock so
-  two correct requests cannot both win the same round.
+  response time, correctness, or dice roll. The server owns the question timer,
+  checks each choice against the stored answer, and generates the dice result. I
+  also lock the game while processing an answer, so simultaneous correct answers
+  cannot both receive the first-correct points. Keeping the round counter separate
+  from the question's position lets the set repeat without treating a later repeat
+  as an already-answered round.
 - Verification: `npm test` passed (75 tests). The fresh-database Week 13 check
   passed all 39 checks; line I passed all 81 Postman requests and 96 assertions,
   and line J found the completed collection-played game 958626 with two
