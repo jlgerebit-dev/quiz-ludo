@@ -14,6 +14,7 @@ module.exports = {
           status: 'ended',
           current_question_index: 5,
           q_started_at: null,
+          question_started_at: null,
           round_winner_id: null,
           roll_pending: false,
           roll_deadline: null,
