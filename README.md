@@ -2,7 +2,7 @@
 
 Express 5 and Sequelize 6 backend scaffold for Quiz Ludo, a multiplayer quiz and
 dice board game for classrooms and libraries.
-
+Full name: John Lloye
 CS313 Software Engineering 1 - Group 10 - Section 3-1
 
 ## Requirements
@@ -40,6 +40,9 @@ The API is mounted under `/api/v1`:
 In Swagger UI, log in through `/auth/login` and use the returned JWT with
 **Authorize** to try protected operations. Library Game Hub operations use the
 configured `HUB_API_KEY` instead.
+
+- Live API: https://quiz-ludo-jlgerebit.onrender.com/api/v1
+- Live Swagger UI: https://quiz-ludo-jlgerebit.onrender.com/api/v1/docs/
 
 ## Tests
 
