@@ -117,24 +117,63 @@ interim classroom API contract, not production authorization.
 | --- | --- | --- | --- |
 | POST | `/sessions` | Create a waiting game with `host_id` and `question_set_id`; returns a unique six-digit `code` | 201 |
 | GET | `/sessions/{code}` | Read game status and current game fields | 200 |
-| PATCH | `/sessions/{code}` | Start with `{"action":"start"}` or close with `{"action":"close"}` | 200 |
+| PATCH | `/sessions/{code}` | Start with `{"action":"start"}`, close with `{"action":"close"}`, or advance using the next `{"current_position":2}` | 200 |
 | POST | `/sessions/{code}/players` | Join with `{"nickname":"..."}` and a bearer token; a repeat join by the same user rejoins their seat | 201 / 200 |
 | GET | `/sessions/{code}/players` | List player seats and scores | 200 |
+| POST | `/sessions/{code}/players/heartbeat` | Mark an authenticated human player's activity | 200 |
+| DELETE | `/sessions/{code}/players/me` | Leave a running match; a bot takes over the seat | 200 |
+| GET | `/sessions/{code}/question` | Read the current question and choice IDs without the answer key | 200 |
+| POST | `/sessions/{code}/answers` | Submit only `question_id` and `choice_id` with a bearer token | 201 |
+| POST | `/sessions/{code}/roll` | The round winner rolls and moves `auto`, `token_1`, or `token_2` | 200 |
+| GET | `/sessions/{code}/leaderboard?limit=10` | Read the race ranking, progress, score, and tokens home | 200 |
 
-A new game starts in `waiting`. At least one player must join before it can start.
-The first four players are assigned Red, Green, Yellow, and Blue. New players cannot
-join after the game starts, but an existing player may rejoin using the same
-authenticated identity. Closing a waiting or playing game changes its status to
-`ended`. Repeating a start or close action is safe. A game code that does not exist
-returns 404; invalid requests return 400; full or invalid-state games return 409.
+A game starts in `waiting`. At least one player must join before it can start; up to
+four seats are assigned Red, Green, Yellow, and Blue. Starting fills empty seats with
+bots and starts at question one. New players cannot join after the game starts; an
+existing player may rejoin using the same authenticated identity unless a bot has
+taken over that seat. Nicknames are unique within a room and 2 to 20 characters long.
+Closing a waiting or playing game changes its status to `ended`. Repeating a start or
+close action is safe. A game code that does not exist returns 404; invalid requests
+return 400; full or invalid-state games return 409.
 
-To try authentication and the question bank, import
+Question choices use zero-based `choice_id` values. A player submits only
+`question_id` and `choice_id`; the server records the question start time and elapsed
+response time. Client-supplied scores, correctness, and timing are rejected. The
+server never returns correctness in the current-question response. Each player can
+answer once per question round. Wrong and late answers score zero; the first correct
+answer earns 100 points and becomes the only player allowed to roll. Later correct
+answers earn no points. If nobody answers correctly before time expires, the server
+starts the next question. After the last question, the set cycles back to its first
+question, with a new round identity so a player can answer it again.
+
+The server generates a die result from 1 to 6. A winner who does not roll within 12
+seconds, or a bot winner, is moved automatically using their furthest-progress token.
+Tokens progress from base (0) through the 27-square ring and home (28). Landing on an
+opponent on a non-safe square sends that token to base and awards 50 points; reaching
+home awards 200 points. The Red, Green, Yellow, and Blue starts are safe. The first
+player with both tokens home wins immediately. A host close or a match with no human
+players ends without a winner.
+
+Bots answer after a random delay of 2.5 to 11.5 seconds and have a 60% chance of
+choosing correctly. A human seat inactive for 20 seconds is taken over by a bot; a
+leaving human's seat is also taken over. The host can read `last_event` from the
+session response for the latest game event. Player clients send a heartbeat while
+they remain active in a match.
+
+For `/results`, a player is completed if they are human when the match ends and
+submitted at least one answer. A seat taken over by a bot is excluded from human
+results. The leaderboard ranks by tokens home, then score; it also reports progress
+as a percentage. Players tied on both ranking fields share a competition rank
+(1, 2, 2, 4).
+
+To try the API, import
 [`postman/quiz-ludo-auth.postman_collection.json`](./postman/quiz-ludo-auth.postman_collection.json).
-Run the three requests in its **Log in** folder first; then run the **Question bank**
-folder. It includes local fixture files for upload success, invalid type, and size
-limit checks. To try the session API,
-import [`docs/postman/quiz-ludo.postman_collection.json`](./docs/postman/quiz-ludo.postman_collection.json)
-and run its **Log in** folder before the game requests.
+Run the three requests in its **Log in** folder first, then run **Question bank** and
+**Play a whole game** in order. The collection covers account and question-bank
+validation, file upload fixtures, two player seats, question rounds, scoring, rolling,
+the leaderboard, and a completed game found through `/results?since=`. The full
+collection contains 81 saved requests and reads the Hub key from the `hubKey`
+environment variable.
 
 `db:check` reports row counts for every table and exits unsuccessfully if any table is
 empty. Set `EXPECTED` to a non-empty value in `.env` to allow empty tables during

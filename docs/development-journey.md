@@ -72,6 +72,44 @@ One entry per milestone, written the week you did it. Newest at the bottom.
   existing question-set and session API tests passed (4 tests).
 
 ## M3 · Gameplay
+- Dates worked: Dec 5, 2026 · Time spent: not recorded.
+- Goal: Implement server-owned question rounds, scoring, the Ludo board turn, and
+  game results, then prove a Postman-played match appears in `/results`.
+- What I built: Added question start timestamps and answer persistence to the gameplay
+  model; current-question, answer, roll, leave, and leaderboard API operations; atomic
+  first-correct scoring; server-generated dice, token movement, safe squares, captures,
+  home points, and match completion. Starting fills empty seats with bots. A scheduler
+  handles bot answers, expired questions and rolls, 20-second inactivity takeover, and
+  ending a match after all human players leave. Results treat a human as completed
+  after at least one answer if they are still human when the game ends. Extended the
+  single Postman collection to 81 requests, including a complete match and a Hub
+  results lookup.
+- Evidence: Local gameplay API/unit tests and the `Play a whole game` Postman folder;
+  no Git add, commit, push, or pull request was created.
+- Problem I hit: The database already had a legacy numeric question-start field and
+  answer-round uniqueness, while the Sequelize session model did not include the
+  existing winner/roll state.
+- How I solved it: Added a forward-only migration for a nullable timestamp and bot
+  action deadline, aligned the model with the pre-existing turn fields, and used a
+  monotonically increasing round position so the set can repeat without allowing a
+  player to answer twice in one round.
+- Decision I made and why: Kept the gameplay brief's fixed +100 for the first correct
+  answer, rather than the rubric's optional speed formula. Repeated the set after its
+  last question, as gameplay.md requires, rather than returning the rubric's
+  `NO_MORE_QUESTIONS`; a new round identity allows each player one answer in every
+  repeated occurrence.
+- Changes to my design set: No gameplay.md rule was changed or dropped. The one M3
+  rubric behavior not used is `NO_MORE_QUESTIONS` after the final item; gameplay.md's
+  explicit repeat rule takes precedence. The API remains backend-only because this
+  repository has no frontend.
+- What I would explain to a classmate: A client cannot be trusted to report its
+  response time or correctness. The server starts the clock, checks the submitted
+  choice against the stored answer, and serializes answers under a session lock so
+  two correct requests cannot both win the same round.
+- Verification: `npm test` passed (75 tests). The fresh-database Week 13 check
+  passed all 39 checks; line I passed all 81 Postman requests and 96 assertions,
+  and line J found the completed collection-played game 958626 with two
+  completed players.
 
 ## M4 · Automated tests and server preparation
 
