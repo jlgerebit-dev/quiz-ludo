@@ -117,7 +117,7 @@ One entry per milestone, written the week you did it. Newest at the bottom.
   completed players.
 
 ## M4 · Automated tests and server preparation
-- Dates worked: Dec 5, 2026 · Time spent: not recorded.
+- Dates worked: Dec 5, 2026 · Time spent: 3 hours.
 - Goal: Prepare a safe Render startup and meet the Week 14 automated-test and
   coverage requirements.
 - What I built: Added Helmet security headers, one-hop proxy trust, and explicit
@@ -158,7 +158,7 @@ One entry per milestone, written the week you did it. Newest at the bottom.
   demo seed data.
 
 ## M5 · API documentation and deployment
-- Dates worked: Dec 5, 2026 · Time spent: not recorded.
+- Dates worked: Dec 5, 2026 · Time spent: 3 hours
 - Goal: Publish an accurate, usable contract for the API and make it available
   through the running service.
 - What I built: Mounted public Swagger UI at `/api/v1/docs/` and the OpenAPI 3
@@ -191,5 +191,81 @@ One entry per milestone, written the week you did it. Newest at the bottom.
   The development database was left unchanged.
 
 ## M6 · The SE1 portfolio and the release
+- Dates worked: Dec 5, 2026 · Time spent: 3 hours.
+- Goal: Finish the Week 16 SE1 portfolio documents, align the README and
+  changelog with the shipped API, and cut the 1.3.0 release.
+- What I built: Added `docs:dictionary` and `docs:api` scripts and generated
+  `docs/data-dictionary.md` from the live schema and `docs/api-reference.md` from
+  `src/docs/openapi.yaml`. Filled `docs/technical-spec.md`, `docs/user-guide.md`,
+  and `docs/se2-handoff.md` with project facts (Express layers, seven tables,
+  JWT/Hub security, live Render URL, CORS, screens ↔ endpoints, known limits).
+  Updated the six diagrams under `docs/diagrams/` (use case, class, sequence,
+  activity, ERD, architecture). Restructured `README.md` into the portfolio
+  layout, bumped the package to 1.3.0, and recorded the release in
+  `CHANGELOG.md`. Merged [PR #11](https://github.com/jlgerebit-dev/quiz-ludo/pull/11)
+  and tagged `v1.3.0`.
+- Evidence: [PR #11](https://github.com/jlgerebit-dev/quiz-ludo/pull/11) ·
+  commits `8ec2f30`, `671098b`, `4e4f28a`, `83c6c8b` · tag
+  [`v1.3.0`](https://github.com/jlgerebit-dev/quiz-ludo/releases/tag/v1.3.0) ·
+  live API `https://quiz-ludo-jlgerebit.onrender.com/api/v1`
+- Problem I hit: The Week 16 check rejects leftover placeholders and incomplete
+  diagram or table coverage, while the generated dictionary and API reference
+  still needed hand-written descriptions so a classmate could understand them.
+- How I solved it: Generated the machine parts first, then rewrote every
+  `[Your …]` section from the real codebase and `game.md` pitch, and replaced the
+  diagram placeholders with PNGs that match the built API.
+- Decision I made and why: Kept the deliverable API-only and put frontend work in
+  `se2-handoff.md` instead of inventing an SPA in this repository. That matches
+  what was built and gives SE2 a concrete connection guide rather than a fake UI.
+- Changes to my design set: None to gameplay rules. Portfolio docs now state the
+  known limit that session create/start/close still trust body `host_id` until
+  HOST ownership is wired.
+- What I would explain to a classmate: A portfolio is evidence that the API exists
+  and can be handed off: the technical spec says how it is built, the user guide
+  says how each role uses it, the diagrams show structure and flow, and the SE2
+  handoff says how a frontend should connect without reverse-engineering routes.
+- Verification: Portfolio docs and six diagrams are present without kit
+  placeholders. Package version and OpenAPI-aligned API reference are 1.3.0.
+  Live `/health` and `/game-info` answer on Render; tag `v1.3.0` points at the
+  merged portfolio commit.
 
 ## M7 · The Test Report
+- Dates worked: Dec 5, 2026 · Time spent:  8 hours.
+- Goal: Prove the API with every required tool, record what passed and what did
+  not, and judge whether it is ready for SE2.
+- What I built: Wrote the Week 16/17 test report from real runs: manual matrix
+  cases across accounts, Hub Contract, sessions, question bank, gameplay, and
+  `/results`; Newman on `postman/quiz-ludo-auth.postman_collection.json` (81
+  requests, 96 assertions); Jest unit and supertest suites (79 tests, about 88%
+  line coverage); Swagger try-outs; browser/curl security checks (Hub key, CORS,
+  invalid JSON, damaged token); and a live Render smoke path (health cold start,
+  game-info, admin promote host, two-player play, Hub results). Logged defects
+  for inactivity auto-end during slow manual play, missing Jest hit on
+  `/game-info`, missing default Postman `hubKey`, and unauthenticated session
+  host actions.
+- Evidence: Local `npm run test:coverage` HTML under `coverage/` · Newman CLI
+  summary 81/96/0 · live base
+  `https://quiz-ludo-jlgerebit.onrender.com/api/v1` · SEC-01…SEC-06 and live
+  smoke steps recorded in the test report
+- Problem I hit: A freshly started two-player match ended within seconds while I
+  used Postman slowly. Coverage also showed `gameplay.scheduler.js` at 0% lines
+  even though gameplay rules were tested.
+- How I solved it: Traced ending to the 20-second `last_seen` inactivity rule:
+  seats become bots, then zero humans ends the match. Fixed the *test workflow*
+  with immediate heartbeats/answers after start (not by removing the rule).
+  Treated the scheduler gap as wiring: `processTimers` is covered via gameplay
+  tests while `server.js` (which starts the interval) is excluded from coverage.
+- Decision I made and why: Kept the inactivity timeout. It protects abandoned
+  live seats on the free plan; the cost is that manual API clients must heartbeat.
+  I documented that cost for SE2 instead of weakening the rule for Postman
+  convenience.
+- Changes to my design set: None.
+- What I would explain to a classmate: Coverage proves a line ran, not that it is
+  correct. A separate test database exists so Jest can wipe and rebuild schema
+  without destroying development seed data. The free Render plan’s biggest
+  operational risk is cold start plus no persistent disk for uploaded covers.
+- Verification: Newman passed 81 requests and 96 assertions on a fresh database
+  after `hubKey` was set in the collection. Jest passed 79 tests with line
+  coverage above the 60% gate. Live smoke reached a finished game in `/results`
+  with the production Hub key. Lowest coverage files called out:
+  `gameplay.scheduler.js` (0%) and `game-info.controller.js` (66.67%).

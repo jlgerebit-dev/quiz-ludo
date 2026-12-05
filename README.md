@@ -69,7 +69,7 @@ npm run dev
 | CORS_ORIGINS | http://localhost:5173 | Browser origins allowed to read answers, separated by commas |
 | DATABASE_URL | (set by Render) | Server database connection. When set, the five DB_ keys are not needed. |
 | DB_SSL | true | Use an encrypted database connection when the server requires it |
-| ADMIN_SCHOOL_ID | ADM-0001 | School ID of the first admin on a server (used once by `create-admin`) |
+| ADMIN_SCHOOL_ID | SU-2099-0005 | School ID of the first admin on a server (used once by `create-admin`) |
 | ADMIN_PASSWORD | (12 or more characters) | Password of the first admin on a server. Never commit it. |
 
 ## Endpoints (Hub Contract v1.3)
@@ -169,9 +169,9 @@ Rules worth knowing:
 
 The server owns timers, correctness, scores, and the die. Wrong and late answers score zero; the first correct answer in time earns 100 points and may roll. A winner who does not roll within 12 seconds (or a bot winner) is moved automatically. Tokens progress from base (0) through a 27-square ring to home (28). Captures on non-safe squares send an opponent to base (+50); reaching home awards 200. Both tokens home wins immediately. After the last question, the set cycles; `question_round` keeps answers unique.
 
-Bots answer after 2.5–11.5 seconds with a 60% chance of being correct. A human inactive for 20 seconds, or who leaves, is taken over by a bot.
+Bots answer after 2.5–11.5 seconds with a 60% chance of being correct. A human inactive for 20 seconds, or who leaves, is taken over by a bot. In Postman, send a heartbeat or answer soon after start, or the scheduler will end the match when every human seat times out.
 
-Import [`postman/quiz-ludo-auth.postman_collection.json`](./postman/quiz-ludo-auth.postman_collection.json). Run **Log in**, then **Question bank** and **Play a whole game**. The collection has 81 requests and 96 assertions on a fresh database; set the `hubKey` environment variable for `/results`.
+Import [`postman/quiz-ludo-auth.postman_collection.json`](./postman/quiz-ludo-auth.postman_collection.json). Run **Log in**, then **Question bank** and **Play a whole game**. The collection has 81 requests and 96 assertions on a fresh database. Collection variable `hubKey` defaults to `dev-hub-key` for local `/results`; use your live Hub key when pointing `baseUrl` at Render.
 
 ## What "completed" means in my game
 
@@ -195,7 +195,11 @@ Every seeded demo account uses the password `Aklat-Demo-2026`. These accounts ex
 |---|---|---|
 | `SU-2024-0001` | PLAYER | Join rooms, answer, roll |
 | `SU-2024-0002` | HOST | Question bank (linked to the demo host profile) |
+| `SU-2024-0003` | PLAYER | Second seated player in Postman gameplay |
+| `SU-2024-0004` | PLAYER | Extra seeded player |
 | `SU-2099-0005` | ADMIN | List users and change roles |
+
+On Render, the first ADMIN comes from `ADMIN_SCHOOL_ID` / `ADMIN_PASSWORD` via `create-admin`. Other live accounts are registered through `POST /auth/register` (always PLAYER until an admin promotes them).
 
 ## Demo data
 
@@ -216,17 +220,23 @@ npm run test:coverage
 
 Unit tests live in `tests/unit`, HTTP tests live in `tests/api`, and shared setup lives in `tests/setup`.
 
-Current results: 79 Jest tests passing with 87.04% line coverage (Week 14 report). The Postman collection has 81 requests and 96 assertions, all passing on a fresh database.
+Current results: 79 Jest tests passing with about 88% line coverage (`coverage/index.html`). The Postman collection has 81 requests and 96 assertions, all passing on a fresh database. Milestone notes for the portfolio (M6) and the test report (M7) are in [docs/development-journey.md](docs/development-journey.md).
 
 ## How to reproduce the test report
 
 ```bash
 npm run db:reset
+npm run dev
+```
+
+In another terminal:
+
+```bash
 npx newman run postman/quiz-ludo-auth.postman_collection.json
 npm run test:coverage
 ```
 
-Start the API before the Newman run. The coverage HTML report is written under `coverage/`.
+Newman needs the API running. The coverage HTML report is written under `coverage/`. For a live smoke test, point Postman `baseUrl` at `https://quiz-ludo-jlgerebit.onrender.com/api/v1` and set `hubKey` to the Render Hub key. Expect a cold start of about a minute after the free service sleeps.
 
 ## Running on a server
 

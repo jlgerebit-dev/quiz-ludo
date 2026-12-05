@@ -11,6 +11,10 @@
       "value": "http://localhost:3001/api/v1"
     },
     {
+      "key": "hubKey",
+      "value": "dev-hub-key"
+    },
+    {
       "key": "demoPassword",
       "value": "Aklat-Demo-2026"
     },
