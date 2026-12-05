@@ -2,11 +2,29 @@
 
 All notable changes, newest first.
 
-## [x.y.z] (Weeks 15 to 16): [Your summary]
-- [Your change]
+## [Unreleased] (Weeks 15 to 16): API documentation
+- Added Swagger UI at `/api/v1/docs/` and an OpenAPI 3 specification at
+  `/api/v1/openapi.json`, documenting 31 operations across the Hub, accounts,
+  users, question sets, sessions, and gameplay APIs.
+- Documented JWT bearer and Hub-key authentication, request and response schemas,
+  validation rules, examples, and error responses. Added API tests for the
+  specification, route coverage, Swagger UI, and its security headers.
+- Verified Swagger login and the protected `/auth/me` operation in a browser using
+  the isolated test database.
 
-## [x.y.z] (Week 14): [Your summary]
-- [Your change]
+## [Unreleased] (Week 14): automated tests and server preparation
+- Added Helmet security headers, one-hop proxy trust, and explicit CORS origin
+  allowlisting.
+- Added `DATABASE_URL` support and opt-in `DB_SSL` for deployment while keeping
+  Jest on its isolated local `<DB_NAME>_test` database.
+- Added a Render start command that runs migrations, creates the initial admin
+  idempotently, and starts the API without running demo seeders. Replaced the
+  Blueprint placeholder names with project-specific service/database names.
+- Added full-source Jest coverage configuration and `npm run test:coverage`.
+  Added database configuration, unseated-answer, and security-header tests, and
+  documented test and Render setup in the README.
+- Verified 79 tests pass with 87.04% line coverage; the fresh-database Week 14
+  automatic check passed all 45 checks, including K and L.
 
 ## [1.2.0] (Week 13): question bank and gameplay
 - Added paginated, searchable question-set listings with an allow-listed sort order

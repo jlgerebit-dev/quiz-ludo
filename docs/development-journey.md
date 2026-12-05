@@ -128,8 +128,9 @@ One entry per milestone, written the week you did it. Newest at the bottom.
   names, full-source Jest coverage reporting, a database-config unit test, an
   unseated-answer no-write unit test, a security-header HTTP test, and README
   instructions for tests and deployment.
-- Evidence: Local commits on `feature/deploy-prep` and `feature/tests`; no merge or
-  push was performed.
+- Evidence: Local commits `e2e8ff8` on `feature/deploy-prep` and `2be324f` on
+  `feature/tests`; the branches are chained in that order. No merge or push was
+  performed.
 - Problem I hit: The production blueprint referenced `npm run start:render`, but
   that script did not exist, and the database config required five separate
   connection values even when a provider supplied `DATABASE_URL`. Coverage also
@@ -157,6 +158,37 @@ One entry per milestone, written the week you did it. Newest at the bottom.
   demo seed data.
 
 ## M5 · API documentation and deployment
+- Dates worked: Dec 5, 2026 · Time spent: not recorded.
+- Goal: Publish an accurate, usable contract for the API and make it available
+  through the running service.
+- What I built: Mounted public Swagger UI at `/api/v1/docs/` and the OpenAPI 3
+  document at `/api/v1/openapi.json` before authentication middleware. Replaced
+  the starter contract with documentation for 31 operations across the Hub,
+  accounts, users, question sets, sessions, and gameplay. Added shared schemas,
+  JWT and Hub-key security schemes, examples, validation rules, and error
+  responses. Added HTTP tests for operation coverage, required schemas and
+  authentication, Swagger UI assets, and the Content Security Policy. Documented
+  how to use the API reference in the README.
+- Evidence: `npm test -- tests/api/docs.api.test.js` passed all four API tests.
+  In Swagger UI, login succeeded and the authorized `GET /auth/me` operation
+  returned 200 using the isolated test database.
+- Problem I hit: The local development database is behind the checked-in
+  migrations and the running gameplay scheduler reported a missing
+  `question_round` column.
+- How I solved it: Checked migration status without changing the development
+  database, then used the isolated test database for browser verification. The
+  API reference itself loaded successfully and the protected request worked.
+- Decision I made and why: Kept Helmet's existing Content Security Policy rather
+  than allowing inline scripts; the Swagger UI assets load from the service
+  itself. I did not apply pending migrations to the development database.
+- Changes to my design set: None.
+- What I would explain to a classmate: OpenAPI gives API consumers a machine-
+  readable contract, while Swagger UI renders that same contract into an
+  interactive reference. JWT authentication protects player and host operations;
+  the Hub uses its own API key.
+- Verification: The documentation API tests passed (4 tests). Browser checks
+  returned 200 for `/api/v1/docs/`, `/auth/login`, and authenticated `/auth/me`.
+  The development database was left unchanged.
 
 ## M6 · The SE1 portfolio and the release
 
