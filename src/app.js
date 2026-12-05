@@ -2,6 +2,7 @@
 const express = require('express');
 const morgan = require('morgan');
 const cors = require('cors');
+const helmet = require('helmet');
 const path = require('node:path');
 const env = require('./config/env');
 const routes = require('./routes');
@@ -10,12 +11,15 @@ const errorHandler = require('./middlewares/error-handler');
 
 const app = express();
 
+app.set('trust proxy', 1);
+app.use(helmet());
+
 // Middleware runs in this order for every request.
 if (env.nodeEnv !== 'test') app.use(morgan('dev'));   // 1. one log line per request
 const allowedOrigins = new Set(env.corsOrigins);
 app.use(cors({
   origin(origin, callback) {
-    callback(null, !origin || allowedOrigins.has(origin));
+    callback(null, origin === undefined || allowedOrigins.has(origin));
   },
 }));
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
