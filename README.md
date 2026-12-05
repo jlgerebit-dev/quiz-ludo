@@ -32,6 +32,15 @@ The API is mounted under `/api/v1`:
 - `GET http://localhost:3001/api/v1/health`
 - `GET http://localhost:3001/api/v1/game-info`
 
+## API reference
+
+- `http://localhost:3001/api/v1/docs/` opens Swagger UI to read and try the API.
+- `http://localhost:3001/api/v1/openapi.json` serves the OpenAPI 3 specification.
+
+In Swagger UI, log in through `/auth/login` and use the returned JWT with
+**Authorize** to try protected operations. Library Game Hub operations use the
+configured `HUB_API_KEY` instead.
+
 ## Tests
 
 Run the unit and HTTP test suites with:
