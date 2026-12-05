@@ -2,7 +2,7 @@
 
 All notable changes, newest first.
 
-## [Unreleased] (Weeks 15 to 16): API documentation
+## [1.3.0] (Weeks 15 to 16): API documentation and SE1 portfolio
 - Added Swagger UI at `/api/v1/docs/` and an OpenAPI 3 specification at
   `/api/v1/openapi.json`, documenting 31 operations across the Hub, accounts,
   users, question sets, sessions, and gameplay APIs.
@@ -11,8 +11,20 @@ All notable changes, newest first.
   specification, route coverage, Swagger UI, and its security headers.
 - Verified Swagger login and the protected `/auth/me` operation in a browser using
   the isolated test database.
+- Added `docs:dictionary` and `docs:api` npm scripts. Generated
+  `docs/data-dictionary.md` from the live schema and `docs/api-reference.md` from
+  `src/docs/openapi.yaml` (version aligned with `package.json` 1.3.0).
+- Filled the SE1 portfolio docs: technical specification (purpose, layers, data,
+  security, quality, deployment, and six design decisions), user guide by role,
+  and SE2 handoff (live URL, CORS, screens ↔ endpoints, known limits, backlog).
+- Updated the six diagrams under `docs/diagrams/` (use case, class, sequence,
+  activity, ERD, architecture) to match the built API.
+- Restructured `README.md` into the portfolio layout: live API and CI badge,
+  documentation index, tech stack, setup, environment variables, Hub and module
+  endpoints, gameplay, demo accounts, tests, Render deployment, and database
+  scripts.
 
-## [Unreleased] (Week 14): automated tests and server preparation
+## [1.2.1] (Week 14): automated tests and server preparation
 - Added Helmet security headers, one-hop proxy trust, and explicit CORS origin
   allowlisting.
 - Added `DATABASE_URL` support and opt-in `DB_SSL` for deployment while keeping
