@@ -18,12 +18,15 @@
     "db:check": "node scripts/db-check.js",
     "check": "node scripts/ci-check.js",
     "test": "jest --runInBand",
+    "test:coverage": "jest --runInBand --coverage",
     "start:render": "sequelize-cli db:migrate && node scripts/create-admin.js && node src/server.js"
   },
   "jest": {
     "testEnvironment": "node",
     "testMatch": ["<rootDir>/tests/**/*.test.js"],
-    "globalSetup": "<rootDir>/tests/setup/global-setup.js"
+    "globalSetup": "<rootDir>/tests/setup/global-setup.js",
+    "collectCoverageFrom": ["src/**/*.js", "!src/server.js"],
+    "coverageReporters": ["text-summary", "html"]
   },
   "engines": {
     "node": ">=22"

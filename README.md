@@ -32,6 +32,35 @@ The API is mounted under `/api/v1`:
 - `GET http://localhost:3001/api/v1/health`
 - `GET http://localhost:3001/api/v1/game-info`
 
+## Tests
+
+Run the unit and HTTP test suites with:
+
+```powershell
+npm test
+npm run test:coverage
+```
+
+Jest creates and rebuilds the isolated `<DB_NAME>_test` database before each run;
+the development database is not used. The coverage command reports line coverage
+in the terminal and writes an HTML report to `coverage/lcov-report/index.html`.
+
+## Render deployment
+
+Create a Blueprint from `render.yaml` and configure the prompted
+`HUB_API_KEY`, `CORS_ORIGINS`, `ADMIN_SCHOOL_ID`, and `ADMIN_PASSWORD` values in
+Render's dashboard. Keep those values out of the repository. `CORS_ORIGINS` is a
+comma-separated allowlist of browser origins; do not use `*` for authenticated
+browser clients.
+
+The Render start command runs migrations, creates the initial administrator
+idempotently, and starts the API. It does not run seeders, so local demo accounts
+and passwords are never installed on the server. Render supplies `DATABASE_URL`;
+when it is set outside tests, the individual `DB_HOST`, `DB_PORT`, `DB_NAME`,
+`DB_USER`, and `DB_PASSWORD` settings are not required. Set `DB_SSL=true` only
+when the database provider requires a TLS connection. Tests always use the local
+database settings and the isolated `<DB_NAME>_test` database.
+
 ## Accounts and authentication
 
 Passwords are stored as bcrypt hashes. Registering always creates a `PLAYER`;
