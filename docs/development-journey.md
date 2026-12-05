@@ -112,6 +112,44 @@ One entry per milestone, written the week you did it. Newest at the bottom.
   completed players.
 
 ## M4 · Automated tests and server preparation
+- Dates worked: Dec 5, 2026 · Time spent: not recorded.
+- Goal: Prepare a safe Render startup and meet the Week 14 automated-test and
+  coverage requirements.
+- What I built: Added Helmet security headers, one-hop proxy trust, and explicit
+  CORS allowlisting. The database config accepts `DATABASE_URL` and opt-in `DB_SSL`
+  for deployment while tests keep using the isolated local `<DB_NAME>_test`.
+  Render startup now runs migrations, creates the initial administrator if needed,
+  and starts the server without running seeders. Added project-specific Blueprint
+  names, full-source Jest coverage reporting, a database-config unit test, an
+  unseated-answer no-write unit test, a security-header HTTP test, and README
+  instructions for tests and deployment.
+- Evidence: Local commits on `feature/deploy-prep` and `feature/tests`; no merge or
+  push was performed.
+- Problem I hit: The production blueprint referenced `npm run start:render`, but
+  that script did not exist, and the database config required five separate
+  connection values even when a provider supplied `DATABASE_URL`. Coverage also
+  did not explicitly include every source file.
+- How I solved it: Added a start script that runs migrations and the idempotent
+  admin initializer before starting the API, never the demo seeders. Production
+  can use the database URL, but tests deliberately ignore it and retain their
+  separate local test database. Jest now collects coverage from all `src` files
+  except the server entry point.
+- Decision I made and why: Left database TLS opt-in through `DB_SSL=true`, so local
+  PostgreSQL does not require SSL while providers that require TLS can enable it.
+  Kept the M4 changes in two dependent local branches so each step can be reviewed
+  separately; I left the merge to GitHub.
+- Changes to my design set: None.
+- What I would explain to a classmate: HTTP tests send real requests through the
+  Express middleware and route stack, while unit tests replace repositories to
+  check service rules in isolation. Coverage measures which source lines ran, not
+  whether those lines were correct. Jest rebuilds the test-only database so its
+  setup cannot wipe development data.
+- Verification: `npm run test:coverage` passed (79 tests, 87.04% line coverage).
+  The fresh-database Week 14 check passed all 45 checks, including line K (79 tests,
+  at least 60% coverage) and line L (listed origins allowed, unlisted origins
+  refused). A production-mode Render startup rehearsal on a disposable local
+  database passed migrations, `/health`, and administrator login without loading
+  demo seed data.
 
 ## M5 · API documentation and deployment
 

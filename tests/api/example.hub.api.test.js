@@ -17,6 +17,12 @@ test('an unknown address answers 404 in the error format', async () => {
   expect(res.body.error).toEqual({ code: expect.any(String), message: expect.any(String) });
 });
 
+test('security headers are applied to API responses', async () => {
+  const res = await request(app).get('/api/v1/nowhere');
+  expect(res.headers['x-content-type-options']).toBe('nosniff');
+  expect(res.headers['x-frame-options']).toBe('SAMEORIGIN');
+});
+
 test('GET /results needs the Hub key', async () => {
   expect((await request(app).get('/api/v1/results')).status).toBe(401);
   const res = await request(app).get('/api/v1/results').set('X-Hub-Key', process.env.HUB_API_KEY);

@@ -1,6 +1,14 @@
 jest.mock('../../src/repositories/gameplay.repository');
 
-const { pointsFor, positionOnRing, rankLeaderboard } = require('../../src/services/gameplay.service');
+const repository = require('../../src/repositories/gameplay.repository');
+const {
+  answerCurrentQuestion,
+  pointsFor,
+  positionOnRing,
+  rankLeaderboard,
+} = require('../../src/services/gameplay.service');
+
+beforeEach(() => jest.clearAllMocks());
 
 describe('gameplay scoring and board positions', () => {
   const question = { time_limit_sec: 20 };
@@ -36,5 +44,23 @@ describe('gameplay scoring and board positions', () => {
     ];
 
     expect(rankLeaderboard(players).map((player) => player.rank)).toEqual([1, 2, 2, 4]);
+  });
+
+  test('refuses an answer from a user without a seat before recording it', async () => {
+    const transaction = { LOCK: { UPDATE: 'UPDATE' } };
+    repository.transaction.mockImplementation((callback) => callback(transaction));
+    repository.findSession.mockResolvedValue({
+      session_id: 7,
+      status: 'playing',
+      current_question_index: 0,
+      question_round: 1,
+      question_set_id: 2,
+    });
+    repository.findPlayer.mockResolvedValue(null);
+
+    await expect(answerCurrentQuestion('123456', 99, 10, 0)).rejects.toMatchObject({
+      status: 403,
+    });
+    expect(repository.createAnswer).not.toHaveBeenCalled();
   });
 });
