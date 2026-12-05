@@ -1,17 +1,18 @@
 // Loads .env once and fails fast when a required key is missing.
 require('dotenv').config({ quiet: true });
 
-const REQUIRED = [
-  'DB_HOST',
-  'DB_PORT',
-  'DB_NAME',
-  'DB_USER',
-  'DB_PASSWORD',
+const nodeEnv = process.env.NODE_ENV || 'development';
+const databaseUrl = process.env.DATABASE_URL?.trim();
+const useDatabaseUrl = Boolean(databaseUrl) && nodeEnv !== 'test';
+const required = [
   'HUB_API_KEY',
   'JWT_SECRET',
   'CORS_ORIGINS',
+  ...(!useDatabaseUrl
+    ? ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD']
+    : []),
 ];
-const missing = REQUIRED.filter((key) => !process.env[key]);
+const missing = required.filter((key) => !process.env[key]);
 
 if (missing.length > 0) {
   throw new Error(
@@ -20,8 +21,13 @@ if (missing.length > 0) {
   );
 }
 
+const dbSslValue = (process.env.DB_SSL || 'false').trim().toLowerCase();
+if (dbSslValue !== 'true' && dbSslValue !== 'false') {
+  throw new Error('DB_SSL must be either "true" or "false".');
+}
+
 module.exports = {
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
   port: Number(process.env.PORT) || 3001,
   hubApiKey: process.env.HUB_API_KEY,
   jwt: {
@@ -31,6 +37,8 @@ module.exports = {
   bcryptRounds: 10,
   corsOrigins: process.env.CORS_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean),
   db: {
+    url: useDatabaseUrl ? databaseUrl : null,
+    ssl: dbSslValue === 'true',
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT),
     name: process.env.DB_NAME,
