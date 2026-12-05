@@ -11,6 +11,7 @@ module.exports = (sequelize, DataTypes) =>
       token_1_pos: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       token_2_pos: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
       is_bot: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+      bot_action_at: { type: DataTypes.DOUBLE, allowNull: true },
       last_seen: { type: DataTypes.DOUBLE, allowNull: true },
       joined_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
     },

@@ -1,4 +1,4 @@
-const { Host, QuestionSet, Session, SessionPlayer, sequelize } = require('../models');
+const { Host, Question, QuestionSet, Session, SessionPlayer, sequelize } = require('../models');
 
 function transaction(callback) {
   return sequelize.transaction(callback);
@@ -28,6 +28,21 @@ function listPlayers(sessionId, options) {
   });
 }
 
+function listQuestions(questionSetId, options) {
+  return Question.findAll({
+    where: { question_set_id: questionSetId },
+    order: [['question_id', 'ASC']],
+    ...options,
+  });
+}
+
+function countHumanPlayers(sessionId, options) {
+  return SessionPlayer.count({
+    where: { session_id: sessionId, is_bot: false },
+    ...options,
+  });
+}
+
 function findPlayer(sessionId, userId, options) {
   return SessionPlayer.findOne({
     where: { session_id: sessionId, user_id: userId },
@@ -46,6 +61,8 @@ module.exports = {
   create,
   findByCode,
   listPlayers,
+  listQuestions,
+  countHumanPlayers,
   findPlayer,
   createPlayer,
 };
